@@ -25,6 +25,13 @@ return {
             desc = "Debug: Start/Continue",
         },
         {
+            "<F6>",
+            function()
+                require("dap").terminate()
+            end,
+            desc = "Debug: Stop",
+        },
+        {
             "<F1>",
             function()
                 require("dap").step_into()
@@ -48,16 +55,31 @@ return {
         {
             "<leader>b",
             function()
-                require("dap").toggle_breakpoint()
+                require("persistent-breakpoints.api").toggle_breakpoint()
             end,
             desc = "Debug: Toggle Breakpoint",
         },
         {
             "<leader>B",
             function()
-                require("dap").set_breakpoint(vim.fn.input "Breakpoint condition: ")
+                require("persistent-breakpoints.api").set_conditional_breakpoint()
             end,
             desc = "Debug: Set Breakpoint",
+        },
+        {
+            "<leader>bl",
+            function()
+                require("dap").list_breakpoints()
+                vim.cmd.copen()
+            end,
+            desc = "Debug: List breakpoints",
+        },
+        {
+            "<leader>bc",
+            function()
+                require("dap").clear_all_breakpoints()
+            end,
+            desc = "Debug: Clear all breakpoints",
         },
         -- Toggle to see last session result. Without this, you can"t see session output in case of unhandled exception.
         {
@@ -102,11 +124,9 @@ return {
             -- see mason-nvim-dap README for more information
             handlers = {},
 
-            -- You"ll need to check that you have the required things installed
-            -- online, please don"t ask me how to install them :)
             ensure_installed = {
                 -- Update this to ensure that you have the debuggers for the langs you want
-                "codelldb",
+                "codelldb", "gdb"
             },
         }
 
@@ -123,11 +143,17 @@ return {
             },
         }
 
+        dap.adapters.gdb = {
+            type = "executable",
+            command = "gdb",
+            args = { "--interpreter=dap", "--eval-command", "set print pretty on" },
+        }
+
         -- 3. Configure the Launch Configurations
         -- This tells nvim-dap how to launch your specific C++ executable
         dap.configurations.cpp = {
             {
-                name = "Launch file",
+                name = "Launch with codelldb",
                 type = "codelldb",
                 request = "launch",
                 program = function()
@@ -136,6 +162,17 @@ return {
                 end,
                 cwd = "${workspaceFolder}",
                 stopOnEntry = false,
+            },
+            {
+              name = "Launch with GDB",
+              type = "gdb",
+              request = "launch",
+              program = function()
+                return vim.fn.input('Path to executable: ', vim.fn.getcwd() .. '/', 'file')
+              end,
+              args = {}, -- provide arguments if needed
+              cwd = "${workspaceFolder}",
+              stopAtBeginningOfMainSubprogram = false,
             },
         }
 

@@ -42,16 +42,41 @@ vim.api.nvim_create_autocmd("TextYankPost", {
   end,
 })
 
+
+vim.keymap.set("n", "<leader>cp", function()
+  local path = vim.fn.expand("%:p")
+  vim.fn.setreg("+", path)
+  vim.notify("Copied: " .. path)
+end, { desc = "Copy full file path to clipboard" })
+
+
+vim.api.nvim_create_autocmd("LspAttach", {
+  callback = function(args)
+    local client = vim.lsp.get_client_by_id(args.data.client_id)
+    if client and client.name == "clangd" then
+      vim.keymap.set("n", "<F10>", "<cmd>LspClangdSwitchSourceHeader<CR>",
+        { buffer = args.buf, desc = "Switch header/source" })
+    end
+  end,
+})
+
+ vim.api.nvim_create_autocmd("ColorScheme", {
+      callback = function()
+        vim.api.nvim_set_hl(0, "@markup.strong", { fg = "Orange", bold = true })
+      end,
+})
+
 vim.api.nvim_create_autocmd("FileType", {
   pattern = { "h", "hpp", "cpp", "c", "cmake" },
   callback = function()
-    vim.keymap.set("n", "<leader>mb", ":CMakeBuild<cr>", { buffer = true, desc = "Build" })
-    vim.keymap.set("n", "<leader>mr", ":CMakeRun<cr>", { buffer = true, desc = "CMake Run" })
-    vim.keymap.set("n", "<leader>msc", ":CMakeSelectConfigurePreset<cr>", { buffer = true, desc = "Select Configure Preset" })
-    vim.keymap.set("n", "<leader>msb", ":CMakeSelectBuildPreset<cr>", { buffer = true, desc = "Select Build Preset" })
-    vim.keymap.set("n", "<leader>mst", ":CMakeSelectBuildTarget<cr>", { buffer = true, desc = "Select Build Target" })
-    vim.keymap.set("n", "<leader>mrt", ":CMakeSelectLaunchTarget<cr>", { buffer = true, desc = "CMake Select Launche Target" })
-    vim.keymap.set("n", "<leader>moe", ":CMakeOpenExecutor<cr>", { buffer = true, desc = "CMake Open Executor" })
+    vim.keymap.set("n", "<leader>mb",  ":CMakeBuild<cr>",                   { buffer = true, desc = "Build" })
+    vim.keymap.set("n", "<leader>mr",  ":CMakeRun<cr>",                     { buffer = true, desc = "CMake Run" })
+    vim.keymap.set("n", "<leader>msc", ":CMakeSelectConfigurePreset<cr>",   { buffer = true, desc = "Select Configure Preset" })
+    vim.keymap.set("n", "<leader>msb", ":CMakeSelectBuildPreset<cr>",       { buffer = true, desc = "Select Build Preset" })
+    vim.keymap.set("n", "<leader>mst", ":CMakeSelectBuildTarget<cr>",       { buffer = true, desc = "Select Build Target" })
+    vim.keymap.set("n", "<leader>mrt", ":CMakeSelectLaunchTarget<cr>",      { buffer = true, desc = "CMake Select Launche Target" })
+    vim.keymap.set("n", "<leader>mo",  ":CMakeOpenExecutor<cr>",            { buffer = true, desc = "CMake Open Executor" })
+    vim.keymap.set("n", "<leader>mc",  ":CMakeCloseExecutor<cr>",           { buffer = true, desc = "CMake Close Executor" })
   end,
 })
 

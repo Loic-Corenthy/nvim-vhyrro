@@ -36,10 +36,11 @@ require("lazy").setup({
     require("plugins.lualine"),
     require("plugins.cmake-tools"),
     require("plugins.dap-utilities"),
+    require("plugins.persistent-breakpoints"),
     require("plugins.render-markdown"),
     require("plugins.venv-selector"),
     require("plugins.smear-cursor"),
-    require("plugins.diffview"),
+    require("plugins.octo"),
 
 },{
     ui = {
