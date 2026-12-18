@@ -60,12 +60,6 @@ vim.api.nvim_create_autocmd("LspAttach", {
   end,
 })
 
- vim.api.nvim_create_autocmd("ColorScheme", {
-      callback = function()
-        vim.api.nvim_set_hl(0, "@markup.strong", { fg = "Orange", bold = true })
-      end,
-})
-
 vim.api.nvim_create_autocmd("FileType", {
   pattern = { "h", "hpp", "cpp", "c", "cmake" },
   callback = function()

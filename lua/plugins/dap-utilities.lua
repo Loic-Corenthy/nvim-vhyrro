@@ -110,6 +110,22 @@ return {
             end,
             desc = "Debug: Go down in the stack.",
         },
+        {
+            "<leader>wa",
+            function()
+                require("dapui").elements.watches.add()
+            end,
+            mode = { "n", "v" },
+            desc = "Debug: Add expression under cursor (or selection) to watches.",
+        },
+        {
+            "<leader>wp",
+            function()
+                require("dapui").eval()
+            end,
+            mode = { "n", "v" },
+            desc = "Debug: Show value of expression under cursor (or selection) in a floating window.",
+        },
     },
     config = function()
         local dap = require("dap")
@@ -181,7 +197,94 @@ return {
         -- dap.configurations.rust = dap.configurations.cpp
 
         -- 4. Setup the UI
-        dapui.setup()
+        -- Same layouts as the dap-ui defaults, with the sizes kept in variables so the auto-resize below can restore them
+        local sidebar_width = 40
+        local tray_height = 10
+
+        dapui.setup {
+            layouts = {
+                {
+                    elements = {
+                        { id = "scopes", size = 0.25 },
+                        { id = "breakpoints", size = 0.25 },
+                        { id = "stacks", size = 0.25 },
+                        { id = "watches", size = 0.25 },
+                    },
+                    size = sidebar_width,
+                    position = "left",
+                },
+                {
+                    elements = { "repl", "console" },
+                    size = tray_height,
+                    position = "bottom",
+                },
+            },
+        }
+
+        -- Enlarge the dap-ui windows while the cursor is in them (up to half the screen),
+        -- and restore their original size when the cursor goes back to the code
+        local sidebar_filetypes = {
+            dapui_scopes = true,
+            dapui_breakpoints = true,
+            dapui_stacks = true,
+            dapui_watches = true,
+        }
+        local tray_filetypes = {
+            ["dap-repl"] = true,
+            dapui_console = true,
+        }
+
+        -- Returns a window of the current tab whose buffer has one of the given filetypes
+        local function find_window(filetypes)
+            for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+                if filetypes[vim.bo[vim.api.nvim_win_get_buf(win)].filetype] then
+                    return win
+                end
+            end
+
+            return nil
+        end
+
+        -- The sidebar windows are stacked in one column, so setting the width of one sets the whole column
+        local function resize_sidebar(width)
+            local win = find_window(sidebar_filetypes)
+
+            if win then
+                vim.api.nvim_win_set_width(win, width)
+            end
+        end
+
+        -- The tray windows sit side by side in one row, so setting the height of one sets the whole row
+        local function resize_tray(height)
+            local win = find_window(tray_filetypes)
+
+            if win then
+                vim.api.nvim_win_set_height(win, height)
+            end
+        end
+
+        vim.api.nvim_create_autocmd("WinEnter", {
+            group = vim.api.nvim_create_augroup("DapUiAutoResize", { clear = true }),
+            callback = function()
+                -- Leave the sizes alone for floating windows, e.g. the one opened by dapui.eval()
+                if vim.api.nvim_win_get_config(0).relative ~= "" then
+                    return
+                end
+
+                local filetype = vim.bo.filetype
+
+                if sidebar_filetypes[filetype] then
+                    resize_tray(tray_height)
+                    resize_sidebar(math.floor(vim.o.columns / 2))
+                elseif tray_filetypes[filetype] then
+                    resize_sidebar(sidebar_width)
+                    resize_tray(math.floor(vim.o.lines / 2))
+                else
+                    resize_sidebar(sidebar_width)
+                    resize_tray(tray_height)
+                end
+            end,
+        })
 
         -- Auto-open/close the UI when debugging starts/ends
         dap.listeners.before.attach.dapui_config = function()
